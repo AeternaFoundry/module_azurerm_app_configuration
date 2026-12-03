@@ -53,6 +53,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.app_configurations : (
+        can(regex("^[a-zA-Z0-9-]{5,50}$", v.name))
+      )
+    ])
+    error_message = "[from validate.ConfigurationStoreName: must match ^[a-zA-Z0-9-]{5,50}$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.app_configurations : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -77,10 +85,50 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.app_configurations : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.app_configurations : (
+        v.data_plane_proxy_authentication_mode == null || (contains(["Local", "Pass-through"], v.data_plane_proxy_authentication_mode))
+      )
+    ])
+    error_message = "must be one of: Local, Pass-through"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.app_configurations : (
         v.encryption == null || (v.encryption.identity_client_id == null || (can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", v.encryption.identity_client_id))))
       )
     ])
     error_message = "must be a valid UUID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.app_configurations : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.app_configurations : (
+        v.public_network_access == null || (contains([for v in ["Disabled", "Enabled"] : lower(v)], lower(v.public_network_access)))
+      )
+    ])
+    error_message = "must be one of: Disabled, Enabled"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.app_configurations : (
+        v.replica == null || alltrue([for item in v.replica : (can(regex("^[a-zA-Z0-9]{1,50}$", item.name)))])
+      )
+    ])
+    error_message = "[from validate.ConfigurationStoreReplicaName: must match ^[a-zA-Z0-9]{1,50}$]"
   }
   validation {
     condition = alltrue([
@@ -106,6 +154,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 14 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
